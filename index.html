@@ -244,6 +244,33 @@
                         UAQ: 'Umm Al Quwain'
                     }
                 },
+
+                created: function () {
+                    fetch('http://localhost:3000/lessons')
+                        .then(function(response) {
+                            if (!response.ok) throw new Error('Could not load lessons');
+                            return response.json();
+                        })
+                        .then(function(lessons) {
+                            if (!Array.isArray(lessons)) return;
+
+                            this.products = lessons.map(function(lesson) {
+                                return {
+                                    ...lesson,
+                                    id: lesson.id || lesson._id || lesson.topic,
+                                    title: lesson.title || lesson.topic,
+                                    location: lesson.location || 'Location to be announced',
+                                    lecturer: lesson.lecturer || 'Lecturer to be announced',
+                                    price: Number(lesson.price) || 0,
+                                    availableInventory: lesson.availableInventory ?? lesson.space ?? 0,
+                                    image: lesson.image || 'images/school-supplies.png'
+                                };
+                            });
+                        }.bind(this))
+                        .catch(function(error) {
+                            console.warn('API unavailable; using the local lesson data.', error);
+                        });
+                },
                 methods: {
                     addToCart: function(product) {
                         if (this.canAddToCart(product)) {
