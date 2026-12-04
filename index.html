@@ -150,21 +150,18 @@
                                     <input id="last-name" v-model.trim="order.lastName" autocomplete="family-name" required>
                                 </div>
                                 <p class="form-error full-width" v-if="(order.firstName || order.lastName) && !validName">Enter a valid first and last name to proceed with checkout.</p>
-                                <div class="full-width">
+                                <div class="full-width"> 
                                     <label for="phone">Phone Number</label>
                                     <input id="phone" v-model.trim="order.phone" type="tel" inputmode="numeric" autocomplete="tel" required>
-                                    <p class="form-error" v-if="order.phone && !validPhone">Use Numbers only.</p>
+                                    <p class="form-error" v-if="order.phone && !validPhone">Phone Number must contain atleast 8 digits only.</p>
                                 </div>
                                </div>
                             <div class="order-summary">
                                 <h3>Booking Summary</h3>
                                 <p>Name: {{ order.firstName }} {{ order.lastName }}</p>
                                 <p>Phone: {{ order.phone }}</p>
-                                <p>Address: {{ order.address }}</p>
-                                <p>City: {{ order.city }}</p>
-                                <p>Emirate: {{ order.emirate }}</p>
-                                <p>Zip: {{ order.zip }}</p>
-                                <p>Method: {{ order.method }}</p>
+                                <p>Spaces: {{ cartItemCount }}</p>
+                                <p>Total: AED {{ cartTotal.toFixed(2) }}</p>
                             </div>
                             <p class="checkout-help" v-if="!canCheckout">Add a lesson and enter a valid name and phone number to continue.</p>
                             <button class="place-order" type="submit" v-bind:disabled="!canCheckout">Place Order</button>
@@ -187,25 +184,8 @@
                     order: {
                         firstName: '',
                         lastName: '',
-                        phone: '',
-                        address: '',
-                        city: '',
-                        emirate: '',
-                        zip: '',
-                        method: '',
-                        gift: 'Do not send as Gift',
-                        sendGift: 'Send as Gift',
-                        dontSendGift: 'Do not send as Gift' 
+                        phone: ''
                     },
-                    emirate: {
-                        DXB: 'Dubai',
-                        AUH: 'Abu Dhabi',
-                        SHJ: 'Sharjah',
-                        AJ: 'Ajman',
-                        RAK: 'Ras Al Khaimah',
-                        FUJ: 'Fujairah',
-                        UAQ: 'Umm Al Quwain'
-                    }
                 },
 
                 created: function () {
@@ -264,6 +244,18 @@
                     cartProducts: function() {
                         return this.products.filter(product => this.cart.includes(product.id));
                     },
+                    orderItems: function() {
+                        const items = [];
+
+                        for (const product of this.cartProducts) {
+                            items.push({
+                                lessonId: product.id,
+                                spaces: this.cartCount(product.id)
+                            });
+                        }
+
+                        return items;
+                    },
                     cartTotal: function() {
                         let total = 0;
                         for (let product of this.cartProducts) {
@@ -275,7 +267,7 @@
                         return /^[A-Za-z]+$/.test(this.order.firstName) && /^[A-Za-z]+$/.test(this.order.lastName);
                     },
                     validPhone: function() {
-                        return /^[0-9]+$/.test(this.order.phone);
+                        return /^[0-9]{8,}$/.test(this.order.phone);
                     },
                     canCheckout: function() {
                         return this.cartItemCount > 0 && this.validName && this.validPhone;
