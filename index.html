@@ -8,7 +8,6 @@
 
         <title>AfterClass: After-School Activities</title>
         <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
-        <script src="products.js"></script>
     </head>
     
     <body>
@@ -67,10 +66,10 @@
                             <h3 id="sort-title">Find your class</h3>
                             <label for="sort-by">Sort by:</label>
                             <select id="sort-by" v-model="sortBy">
-                                <option value="title">Subject</option>
+                                <option value="topic">Subject</option>
                                 <option value="location">Location</option>
                                 <option value="price">Price</option>
-                                <option value="availableInventory">Availability</option>
+                                <option value="space">Availability</option>
                             </select>
 
                             <label for="sort-order">Order:</label>
@@ -85,17 +84,17 @@
                                 <img
                                     class="lesson-image"
                                     v-bind:src="product.image"
-                                    v-bind:alt="product.title + ' class'"
+                                    v-bind:alt="product.topic + ' class'"
                                     loading="lazy"
                                 >
 
-                                <h2 v-text="product.title"></h2>
+                                <h2 v-text="product.topic"></h2>
                                 <p>Location: {{ product.location }}</p>
                                 <p>Lecturer: {{ product.lecturer }}</p>
                                 <p class="price">Price: AED {{ product.price.toFixed(2) }}</p>
                                 <p class="spaces">
                                     Spaces available:
-                                    {{ product.availableInventory - cartCount(product.id) }}
+                                    {{ product.space - cartCount(product.id) }}
                                 </p>
                         
                                 <button
@@ -115,13 +114,15 @@
                 <div v-else class="checkout-layout">
                     <section class="cart-panel">
                         <h2>Your Cart</h2>
-                        <p class="panel-intro">{{ cartItemCount }} spaces selected</p>
+                        <p class="panel-intro">
+                            {{ cartItemCount }} {{ cartItemCount === 1 ? 'space' : 'spaces' }} selected
+                        </p>
                         <p v-if="cartItemCount === 0" class="empty-cart">Your cart is empty. Go back to lessons to choose a class.</p>
 
                         <div v-for="product in cartProducts" :key="product.id" class="cart-item">
-                            <img v-bind:src="product.image" v-bind:alt="product.title + ' class'">
+                            <img v-bind:src="product.image" v-bind:alt="product.topic + ' class'">
                             <div class="cart-details">
-                                <h3>{{ product.title }}</h3>
+                                <h3>{{ product.topic }}</h3>
                                 <p>{{ product.location }}</p>
                                 <p>Spaces: {{ cartCount(product.id) }}</p>
                                 <p class="price">AED {{ (product.price * cartCount(product.id)).toFixed(2) }}</p>
@@ -154,47 +155,9 @@
                                     <input id="phone" v-model.trim="order.phone" type="tel" inputmode="numeric" autocomplete="tel" required>
                                     <p class="form-error" v-if="order.phone && !validPhone">Use Numbers only.</p>
                                 </div>
-                                <div class="full-width">
-                                    <label for="address">Address</label>
-                                    <input id="address" v-model="order.address" autocomplete="street-address">
-                                </div>
-                                <div>
-                                    <label for="city">City</label>
-                                    <input id="city" v-model="order.city" autocomplete="address-level2">
-                                </div>
-                                <div>
-                                    <label for="emirate">Emirate</label>
-                                    <select id="emirate" v-model="order.emirate" autocomplete="address-level1">
-                                        <option disabled value="">Select Emirate</option>
-                                        <option v-bind:value="emirate.DXB">Dubai</option>
-                                        <option v-bind:value="emirate.AUH">Abu Dhabi</option>
-                                        <option v-bind:value="emirate.SHJ">Sharjah</option>
-                                        <option v-bind:value="emirate.AJ">Ajman</option>
-                                        <option v-bind:value="emirate.RAK">Ras Al Khaimah</option>
-                                        <option v-bind:value="emirate.FUJ">Fujairah</option>
-                                        <option v-bind:value="emirate.UAQ">Umm Al Quwain</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label for="zip">Zip (optional)</label>
-                                    <input id="zip" v-model.number="order.zip" type="number" autocomplete="postal-code">
-                                </div>
-                            </div>
-
-                            <div class="checkout-options">
-                                <input type="checkbox" id="gift" v-model="order.gift" v-bind:true-value="order.sendGift" v-bind:false-value="order.dontSendGift">
-                                <label for="gift">Send as Gift</label>
-                            </div>
-                            <fieldset>
-                                <legend>Delivery Method</legend>
-                                <input type="radio" id="home" value="Home" v-model="order.method">
-                                <label for="home">Home</label>
-                                <input type="radio" id="business" value="Business" v-model="order.method">
-                                <label for="business">Business</label>
-                            </fieldset>
-
+                               </div>
                             <div class="order-summary">
-                                <h3>Order Information</h3>
+                                <h3>Booking Summary</h3>
                                 <p>Name: {{ order.firstName }} {{ order.lastName }}</p>
                                 <p>Phone: {{ order.phone }}</p>
                                 <p>Address: {{ order.address }}</p>
@@ -215,7 +178,7 @@
                 el: '#app',
                 data: {
                     sitename: 'AfterClass: After-School Activities',
-                    products: products,
+                    products: [],
                     sortBy: 'price',
                     sortOrder: 'ascending',
                     search: '',
@@ -248,27 +211,17 @@
                 created: function () {
                     fetch('http://localhost:3000/lessons')
                         .then(function(response) {
-                            if (!response.ok) throw new Error('Could not load lessons');
+                            if (!response.ok) {
+                                throw new Error('Could not load lessons');
+                            }
                             return response.json();
                         })
                         .then(function(lessons) {
-                            if (!Array.isArray(lessons)) return;
-
-                            this.products = lessons.map(function(lesson) {
-                                return {
-                                    ...lesson,
-                                    id: lesson.id || lesson._id || lesson.topic,
-                                    title: lesson.title || lesson.topic,
-                                    location: lesson.location || 'Location to be announced',
-                                    lecturer: lesson.lecturer || 'Lecturer to be announced',
-                                    price: Number(lesson.price) || 0,
-                                    availableInventory: lesson.availableInventory ?? lesson.space ?? 0,
-                                    image: lesson.image || 'images/school-supplies.png'
-                                };
-                            });
+                            this.products = lessons;
                         }.bind(this))
                         .catch(function(error) {
-                            console.warn('API unavailable; using the local lesson data.', error);
+                            console.log(error);
+                            alert('Unable to load lessons.');
                         });
                 },
                 methods: {
@@ -284,7 +237,7 @@
                         }
                     },
                     canAddToCart: function(product) {
-                        return product.availableInventory > this.cartCount(product.id);
+                        return product.space > this.cartCount(product.id);
                     },
                     cartCount(id) {
                         let count = 0;
@@ -330,8 +283,8 @@
                     filteredProducts: function() {
                         let search = this.search.trim().toLowerCase();
                         return this.products.filter(product => {
-                            let spaces = product.availableInventory - this.cartCount(product.id);
-                            return product.title.toLowerCase().includes(search) ||
+                            let spaces = product.space - this.cartCount(product.id);
+                            return product.topic.toLowerCase().includes(search) ||
                                 product.location.toLowerCase().includes(search) ||
                                 product.price.toFixed(2).includes(search) ||
                                 String(spaces).includes(search) ||
@@ -343,7 +296,7 @@
                             let first = a[this.sortBy];
                             let second = b[this.sortBy];
 
-                            if (this.sortBy === 'availableInventory') {
+                            if (this.sortBy === 'space') {
                                 first -= this.cartCount(a.id);
                                 second -= this.cartCount(b.id);
                             }
